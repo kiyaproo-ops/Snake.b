@@ -1,0 +1,16 @@
+{
+  "name": "snake-battle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real-time multiplayer snake battle - rooms of up to 5 real players, no bots.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

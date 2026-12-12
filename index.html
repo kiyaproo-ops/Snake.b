@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Snake Battle</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1017; color: #eaf0ff;
+    font-family: system-ui, "Segoe UI", Tahoma, sans-serif; }
+  canvas { display: block; position: fixed; inset: 0; }
+
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 30%, #16213a, #0a0d14 70%); z-index: 10; }
+  .card { width: min(420px, 92vw); background: #141a28; border: 1px solid #26314a; border-radius: 18px;
+    padding: 26px 24px; box-shadow: 0 18px 60px rgba(0,0,0,.55); }
+  h1 { margin: 0 0 4px; font-size: 26px; text-align: center; letter-spacing: .5px; }
+  h1 span { color: #39d98a; }
+  .sub { text-align: center; color: #8a97b5; font-size: 13px; margin-bottom: 20px; }
+  label { display: block; font-size: 13px; color: #9fb0d0; margin: 14px 0 6px; }
+  input { width: 100%; padding: 12px 14px; border-radius: 11px; border: 1px solid #2d3a58;
+    background: #0e131f; color: #eaf0ff; font-size: 16px; outline: none; }
+  input:focus { border-color: #39d98a; }
+  input#code { letter-spacing: 6px; text-align: center; font-weight: 700; text-transform: uppercase; }
+  button { width: 100%; padding: 13px; margin-top: 10px; border: 0; border-radius: 11px;
+    font-size: 16px; font-weight: 700; cursor: pointer; color: #06120b; background: #39d98a; transition: filter .15s; }
+  button.alt { background: #3b5075; color: #eaf0ff; }
+  button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .divider { text-align: center; color: #56617d; font-size: 12px; margin: 18px 0 4px; }
+  .err { color: #ff7b7b; font-size: 13px; min-height: 18px; text-align: center; margin-top: 10px; }
+
+  #lobby .codebox { text-align: center; margin: 6px 0 18px; }
+  #lobby .code { font-size: 40px; font-weight: 800; letter-spacing: 10px; color: #39d98a; }
+  #lobby .hint { font-size: 12px; color: #8a97b5; }
+  ul.players { list-style: none; padding: 0; margin: 0 0 8px; }
+  ul.players li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; margin-bottom: 6px;
+    background: #0f1522; border: 1px solid #26314a; border-radius: 10px; font-size: 15px; }
+  ul.players li .dot { width: 12px; height: 12px; border-radius: 50%; }
+  ul.players li .tag { margin-inline-start: auto; font-size: 11px; color: #0b0f16; background: #39d98a;
+    padding: 2px 8px; border-radius: 20px; font-weight: 700; }
+  .count { font-size: 13px; color: #8a97b5; text-align: center; margin-bottom: 10px; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none; }
+  #lb { position: absolute; top: 12px; inset-inline-start: 12px; background: rgba(15,21,34,.78);
+    border: 1px solid #26314a; border-radius: 12px; padding: 10px 12px; min-width: 150px; font-size: 13px; }
+  #lb b { display: block; font-size: 11px; color: #8a97b5; margin-bottom: 6px; letter-spacing: 1px; }
+  #lb .row { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+  #lb .me { color: #39d98a; font-weight: 700; }
+  #score { position: absolute; bottom: 16px; inset-inline-start: 16px; font-size: 14px; color: #cfe0ff;
+    background: rgba(15,21,34,.7); padding: 8px 12px; border-radius: 10px; }
+  #boostBtn { position: absolute; bottom: 22px; inset-inline-end: 22px; width: 92px; height: 92px;
+    border-radius: 50%; background: rgba(57,217,138,.18); border: 2px solid #39d98a; color: #39d98a;
+    font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center;
+    pointer-events: auto; user-select: none; }
+  #boostBtn:active { background: rgba(57,217,138,.4); }
+
+  #dead { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(6,9,14,.72); z-index: 8; }
+  #dead .card { text-align: center; }
+</style>
+</head>
+<body>
+
+<canvas id="cv"></canvas>
+
+<!-- ================= MENU ================= -->
+<div class="overlay" id="menu">
+  <div class="card">
+    <h1>Snake <span>Battle</span></h1>
+    <div class="sub">بازی آنلاین واقعی - بدون هیچ بات - هر اتاق حداکثر ۵ نفر</div>
+
+    <label for="name">۱) اسم شما</label>
+    <input id="name" maxlength="14" placeholder="اسمت را بنویس..." autocomplete="off">
+
+    <button id="hostBtn">۲) ساخت اتاق (هاست)</button>
+
+    <div class="divider">- یا -</div>
+
+    <label for="code">۳) کد ورود</label>
+    <input id="code" maxlength="4" placeholder="----" autocomplete="off">
+
+    <button id="joinBtn" class="alt">۴) ورود با کد</button>
+
+    <div class="err" id="menuErr"></div>
+  </div>
+</div>
+
+<!-- ================= LOBBY ================= -->
+<div class="overlay" id="lobby" style="display:none">
+  <div class="card">
+    <h1 style="font-size:20px">اتاق انتظار</h1>
+    <div class="codebox">
+      <div class="hint">این کد را به دوستانت بده:</div>
+      <div class="code" id="roomCode">----</div>
+    </div>
+    <div class="count" id="pcount">0 / 5 بازیکن</div>
+    <ul class="players" id="plist"></ul>
+    <button id="startBtn" style="display:none">شروع بازی</button>
+    <div class="hint" id="waitHint" style="text-align:center;margin-top:12px">منتظر هاست...</div>
+  </div>
+</div>
+
+<!-- ================= HUD ================= -->
+<div id="hud">
+  <div id="lb"><b>لیدربورد</b><div id="lbrows"></div></div>
+  <div id="score">امتیاز: 0</div>
+  <div id="boostBtn">BOOST</div>
+</div>
+
+<div id="dead">
+  <div class="card">
+    <h1 style="font-size:22px">خوردی به یکی! 💀</h1>
+    <div class="sub">امتیاز نهایی: <b id="finalScore">0</b></div>
+    <button id="respawnBtn">دوباره وارد شو</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  let ws = null, myId = null, myCode = null, isHost = false;
+  let state = null, running = false, dead = false;
+  let pointer = { x: 0, y: 0, has: false };
+  let boostHeld = false;
+  let camera = { x: 0, y: 0, init: false };
+  const rendered = {}; // id -> {pts:[], color, name}
+
+  function resize() { cv.width = innerWidth; cv.height = innerHeight; }
+  addEventListener('resize', resize); resize();
+
+  /* ---------- networking ---------- */
+  function connect(onOpen) {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(proto + '://' + location.host);
+    ws.onopen = onOpen;
+    ws.onmessage = (ev) => handle(JSON.parse(ev.data));
+    ws.onclose = () => { if (running) alert('اتصال قطع شد.'); };
+    ws.onerror = () => {};
+  }
+
+  function handle(m) {
+    if (m.t === 'joined') {
+      myId = m.id; myCode = m.code; isHost = m.host;
+      $('menu').style.display = 'none';
+      $('lobby').style.display = 'flex';
+      $('roomCode').textContent = m.code;
+    } else if (m.t === 'lobby') {
+      $('roomCode').textContent = m.code;
+      $('pcount').textContent = m.players.length + ' / ' + m.max + ' بازیکن';
+      const ul = $('plist'); ul.innerHTML = '';
+      m.players.forEach(p => {
+        const li = document.createElement('li');
+        li.innerHTML = '<span class="dot" style="background:' + p.color + '"></span>' +
+          '<span>' + escapeHtml(p.name) + '</span>' +
+          (p.host ? '<span class="tag">هاست</span>' : '');
+        ul.appendChild(li);
+      });
+      if (isHost) {
+        $('startBtn').style.display = 'block';
+        $('waitHint').textContent = m.full ? 'اتاق پر شد! می‌توانی شروع کنی.' : 'منتظر بازیکنان دیگر...';
+      } else {
+        $('startBtn').style.display = 'none';
+        $('waitHint').textContent = 'منتظر شروع توسط هاست...';
+      }
+    } else if (m.t === 'error') {
+      $('menuErr').textContent = m.msg;
+    } else if (m.t === 'start') {
+      running = true; dead = false;
+      $('lobby').style.display = 'none';
+      $('dead').style.display = 'none';
+      $('hud').style.display = 'block';
+      camera.init = false;
+      for (const k in rendered) delete rendered[k];
+    } else if (m.t === 'state') {
+      state = m;
+    } else if (m.t === 'dead') {
+      dead = true; running = true;
+      $('finalScore').textContent = m.score;
+      $('dead').style.display = 'flex';
+    } else if (m.t === 'respawned') {
+      dead = false;
+      $('dead').style.display = 'none';
+    }
+  }
+
+  function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  /* ---------- menu actions ---------- */
+  $('hostBtn').onclick = () => {
+    const name = $('name').value.trim() || 'بازیکن';
+    $('menuErr').textContent = '';
+    connect(() => ws.send(JSON.stringify({ t: 'create', name })));
+  };
+  $('joinBtn').onclick = () => {
+    const name = $('name').value.trim() || 'بازیکن';
+    const code = $('code').value.trim().toUpperCase();
+    if (!code) { $('menuErr').textContent = 'کد ورود را وارد کن.'; return; }
+    $('menuErr').textContent = '';
+    connect(() => ws.send(JSON.stringify({ t: 'join', name, code })));
+  };
+  $('startBtn').onclick = () => ws.send(JSON.stringify({ t: 'start' }));
+  $('respawnBtn').onclick = () => ws.send(JSON.stringify({ t: 'respawn' }));
+  $('code').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
+
+  /* ---------- input ---------- */
+  function pointerAngle() {
+    if (!state || !myId) return null;
+    const me = state.s.find(s => s.id === myId);
+    if (!me) return null;
+    const wpx = camera.x + (pointer.x - innerWidth / 2);
+    const wpy = camera.y + (pointer.y - innerHeight / 2);
+    return Math.atan2(wpy - me.y, wpx - me.x);
+  }
+
+  cv.addEventListener('mousemove', e => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.has = true; });
+  cv.addEventListener('mousedown', () => { boostHeld = true; });
+  addEventListener('mouseup', () => { boostHeld = false; });
+  addEventListener('keydown', e => { if (e.code === 'Space') { boostHeld = true; e.preventDefault(); } });
+  addEventListener('keyup', e => { if (e.code === 'Space') boostHeld = false; });
+
+  // touch: drag to steer
+  function touchHandler(e) {
+    const t = e.touches[0]; if (!t) return;
+    pointer.x = t.clientX; pointer.y = t.clientY; pointer.has = true;
+    e.preventDefault();
+  }
+  cv.addEventListener('touchstart', touchHandler, { passive: false });
+  cv.addEventListener('touchmove', touchHandler, { passive: false });
+
+  const bb = $('boostBtn');
+  bb.addEventListener('touchstart', e => { boostHeld = true; e.preventDefault(); }, { passive: false });
+  bb.addEventListener('touchend', e => { boostHeld = false; e.preventDefault(); }, { passive: false });
+  bb.addEventListener('mousedown', () => boostHeld = true);
+  bb.addEventListener('mouseup', () => boostHeld = false);
+  bb.addEventListener('mouseleave', () => boostHeld = false);
+
+  // send input
+  setInterval(() => {
+    if (!ws || ws.readyState !== 1 || !running || dead) return;
+    const a = pointer.has ? pointerAngle() : null;
+    if (a === null) return;
+    ws.send(JSON.stringify({ t: 'input', a, b: boostHeld }));
+  }, 50);
+
+  /* ---------- rendering ---------- */
+  function draw() {
+    requestAnimationFrame(draw);
+    ctx.fillStyle = '#0d1017';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    if (!state) return;
+
+    // camera follows me
+    const me = state.s.find(s => s.id === myId);
+    if (me) {
+      if (!camera.init) { camera.x = me.x; camera.y = me.y; camera.init = true; }
+      camera.x += (me.x - camera.x) * 0.25;
+      camera.y += (me.y - camera.y) * 0.25;
+    }
+    const ox = cv.width / 2 - camera.x;
+    const oy = cv.height / 2 - camera.y;
+
+    // grid
+    ctx.strokeStyle = 'rgba(255,255,255,.035)'; ctx.lineWidth = 1;
+    const G = 60;
+    let sx = ((-camera.x + cv.width / 2) % G + G) % G;
+    let sy = ((-camera.y + cv.height / 2) % G + G) % G;
+    for (let x = sx; x < cv.width; x += G) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cv.height); ctx.stroke(); }
+    for (let y = sy; y < cv.height; y += G) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cv.width, y); ctx.stroke(); }
+
+    // arena border
+    ctx.strokeStyle = '#2b3a5c'; ctx.lineWidth = 4;
+    ctx.strokeRect(ox, oy, state.w, state.h);
+
+    // food
+    for (let i = 0; i < state.f.length; i += 3) {
+      const x = state.f[i] + ox, y = state.f[i + 1] + oy;
+      if (x < -20 || y < -20 || x > cv.width + 20 || y > cv.height + 20) continue;
+      ctx.fillStyle = ['#5b8cff', '#39d98a', '#ffd54f'][state.f[i + 2] - 1] || '#5b8cff';
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
+    }
+
+    // snakes (lerped)
+    for (const s of state.s) {
+      let r = rendered[s.id];
+      if (!r || r.pts.length !== s.pts.length) { r = rendered[s.id] = { pts: s.pts.slice(), color: s.c, name: s.n, b: s.b }; }
+      else {
+        for (let i = 0; i < r.pts.length; i++) r.pts[i] += (s.pts[i] - r.pts[i]) * 0.4;
+        r.color = s.c; r.name = s.n; r.b = s.b;
+      }
+      const p = r.pts;
+      const isMe = s.id === myId;
+      if (s.b) { ctx.shadowColor = s.c; ctx.shadowBlur = 16; } else ctx.shadowBlur = 0;
+      ctx.fillStyle = s.c;
+      for (let i = p.length - 2; i >= 2; i -= 2) {
+        const x = p[i] + ox, y = p[i + 1] + oy;
+        if (x < -30 || y < -30 || x > cv.width + 30 || y > cv.height + 30) continue;
+        ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      // head
+      const hx = p[0] + ox, hy = p[1] + oy;
+      ctx.beginPath(); ctx.arc(hx, hy, 15, 0, 7); ctx.fill();
+      // eyes
+      const ang = Math.atan2((p[1] - p[3]) || 1, (p[0] - p[2]) || 0);
+      for (const sgn of [-1, 1]) {
+        const ex = hx + Math.cos(ang + sgn * 0.6) * 8;
+        const ey = hy + Math.sin(ang + sgn * 0.6) * 8;
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, 4, 0, 7); ctx.fill();
+        ctx.fillStyle = '#101010'; ctx.beginPath(); ctx.arc(ex + Math.cos(ang) * 1.5, ey + Math.sin(ang) * 1.5, 2, 0, 7); ctx.fill();
+      }
+      // name
+      ctx.fillStyle = isMe ? '#ffffff' : '#cfe0ff';
+      ctx.font = 'bold 13px system-ui, Tahoma';
+      ctx.textAlign = 'center';
+      ctx.fillText(r.name + (isMe ? ' (تو)' : ''), hx, hy - 24);
+    }
+
+    // leaderboard + score
+    $('lbrows').innerHTML = state.lb.map((row, i) =>
+      '<div class="row' + (row[2] === myId ? ' me' : '') + '"><span>' + (i + 1) + '. ' + escapeHtml(row[0]) + '</span><span>' + row[1] + '</span></div>'
+    ).join('');
+    if (me) {
+      const meRow = state.lb.find(r => r[2] === myId);
+      $('score').textContent = 'امتیاز: ' + (meRow ? meRow[1] : 0);
+    }
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
